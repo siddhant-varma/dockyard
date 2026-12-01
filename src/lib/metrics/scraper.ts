@@ -28,6 +28,8 @@ export interface ScrapeSummary {
   pointsStored: number;
   /** Scrape duration in milliseconds. */
   durationMs: number;
+  /** True when the project has no metrics endpoint, so nothing was scraped. */
+  skipped?: boolean;
   /** Error message if the scrape failed. */
   error?: string;
   /** Timestamp of the scrape. */
@@ -58,7 +60,7 @@ export async function scrapeMetrics(projectId: string): Promise<ScrapeSummary> {
         success: false,
         pointsStored: 0,
         durationMs: Math.round(performance.now() - startTime),
-        error: "No metrics endpoint configured for project",
+        skipped: true,
         scrapedAt,
       };
     }

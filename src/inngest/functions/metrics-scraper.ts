@@ -42,24 +42,33 @@ export const metricsScraper = inngest.createFunction(
           const result = await scrapeMetrics(project.id);
           scraped.push({ ...result, projectId: project.id });
         } catch (scrapeErr) {
-          log.error({ err: scrapeErr, projectId: project.id }, "Individual metrics scrape failed");
-          scraped.push({ projectId: project.id, error: true, metricsStored: 0 });
+          log.error(
+            { err: scrapeErr, projectId: project.id },
+            "Individual metrics scrape failed"
+          );
+          scraped.push({
+            projectId: project.id,
+            error: true,
+            metricsStored: 0,
+          });
         }
       }
       return scraped;
     });
 
-    const errorCount = results.filter((r) => "error" in r && r.error).length;
-    log.info(
-      { projectsScraped: results.length, errors: errorCount },
+    const skipped = results.filter((r) => "skipped" in r && r.skipped).length;
+    const errors = results.filter((r) => "error" in r && r.error).length;
+    const projectsScraped = results.length - skipped;
+    log[errors > 0 ? "warn" : "info"](
+      { projectsScraped, skipped, errors },
       "Metrics scrape complete"
     );
 
     await notifySSE("metrics.scraped", {
-      projectsScraped: results.length,
+      projectsScraped,
       timestamp: new Date().toISOString(),
     });
 
-    return { projectsScraped: results.length };
+    return { projectsScraped };
   }
 );
