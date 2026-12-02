@@ -166,7 +166,7 @@ describe("HetznerClient", () => {
           pricing: {
             server_types: [
               {
-                server_type: { name: "cx22" },
+                name: "cx22",
                 prices: [
                   {
                     location: "fsn1",

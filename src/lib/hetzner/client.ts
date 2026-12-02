@@ -83,7 +83,7 @@ interface HetznerMetricsResponse {
 interface HetznerPricingResponse {
   pricing: {
     server_types: Array<{
-      server_type: { name: string };
+      name: string;
       prices: Array<{
         location: string;
         price_hourly: { gross: string };
@@ -112,7 +112,10 @@ export class HetznerClient implements InfraProvider {
    * Fetch JSON from the Hetzner API and check rate limit headers.
    * Wraps fetchJSON with rate-limit-remaining header inspection.
    */
-  private async fetchWithRateLimit<T>(endpointPath: string, options?: { params?: string }): Promise<T> {
+  private async fetchWithRateLimit<T>(
+    endpointPath: string,
+    options?: { params?: string }
+  ): Promise<T> {
     const url = options?.params
       ? `${this.baseUrl}${endpointPath}?${options.params}`
       : `${this.baseUrl}${endpointPath}`;
@@ -127,11 +130,27 @@ export class HetznerClient implements InfraProvider {
     });
 
     // Check rate limit headers
-    const remaining = parseInt(response.headers.get("ratelimit-remaining") ?? response.headers.get("x-ratelimit-remaining") ?? "", 10);
+    const remaining = parseInt(
+      response.headers.get("ratelimit-remaining") ??
+        response.headers.get("x-ratelimit-remaining") ??
+        "",
+      10
+    );
     if (!isNaN(remaining) && remaining < 100) {
-      const resetHeader = response.headers.get("ratelimit-reset") ?? response.headers.get("x-ratelimit-reset");
-      const resetAt = resetHeader ? new Date(parseInt(resetHeader, 10) * 1000) : null;
-      log.warn({ endpoint: endpointPath, rateLimitRemaining: remaining, resetAt: resetAt?.toISOString() }, "Hetzner rate limit approaching");
+      const resetHeader =
+        response.headers.get("ratelimit-reset") ??
+        response.headers.get("x-ratelimit-reset");
+      const resetAt = resetHeader
+        ? new Date(parseInt(resetHeader, 10) * 1000)
+        : null;
+      log.warn(
+        {
+          endpoint: endpointPath,
+          rateLimitRemaining: remaining,
+          resetAt: resetAt?.toISOString(),
+        },
+        "Hetzner rate limit approaching"
+      );
     }
 
     if (!response.ok) {
@@ -140,7 +159,10 @@ export class HetznerClient implements InfraProvider {
       if (status === 401 || status === 403) {
         log.error({ endpoint: endpointPath, status }, "Hetzner auth failure");
       } else {
-        log.error({ endpoint: endpointPath, status, body }, "Hetzner API error");
+        log.error(
+          { endpoint: endpointPath, status, body },
+          "Hetzner API error"
+        );
       }
       throw new Error(`Hetzner API error: HTTP ${status} from ${endpointPath}`);
     }
@@ -157,14 +179,23 @@ export class HetznerClient implements InfraProvider {
     );
 
     const durationMs = Math.round(performance.now() - t0);
-    log.info({ method: "GET", endpoint: "/servers", durationMs, status: 200 }, "Listed servers");
-    log.debug({ serverCount: data.servers.length }, "Server list response summary");
+    log.info(
+      { method: "GET", endpoint: "/servers", durationMs, status: 200 },
+      "Listed servers"
+    );
+    log.debug(
+      { serverCount: data.servers.length },
+      "Server list response summary"
+    );
     return data.servers.map(mapServerSummary);
   }
 
   async getServer(id: string): Promise<ServerDetail> {
     const t0 = performance.now();
-    log.info({ method: "GET", endpoint: `/servers/${id}` }, "Fetching server detail");
+    log.info(
+      { method: "GET", endpoint: `/servers/${id}` },
+      "Fetching server detail"
+    );
 
     const data = await this.fetchWithRateLimit<{ server: HetznerServer }>(
       `/servers/${id}`
@@ -173,8 +204,14 @@ export class HetznerClient implements InfraProvider {
     const serverVolumes = volumes.filter((v) => v.serverId === id);
 
     const durationMs = Math.round(performance.now() - t0);
-    log.info({ method: "GET", endpoint: `/servers/${id}`, durationMs, status: 200 }, "Fetched server detail");
-    log.debug({ serverId: id, volumeCount: serverVolumes.length }, "Server detail response summary");
+    log.info(
+      { method: "GET", endpoint: `/servers/${id}`, durationMs, status: 200 },
+      "Fetched server detail"
+    );
+    log.debug(
+      { serverId: id, volumeCount: serverVolumes.length },
+      "Server detail response summary"
+    );
     return mapServerDetail(data.server, serverVolumes);
   }
 
@@ -192,7 +229,10 @@ export class HetznerClient implements InfraProvider {
     });
     if (range.step) params.set("step", String(range.step));
 
-    log.info({ method: "GET", endpoint: `/servers/${id}/metrics`, metricTypes: types }, "Fetching server metrics");
+    log.info(
+      { method: "GET", endpoint: `/servers/${id}/metrics`, metricTypes: types },
+      "Fetching server metrics"
+    );
 
     const data = await this.fetchWithRateLimit<HetznerMetricsResponse>(
       `/servers/${id}/metrics`,
@@ -202,8 +242,19 @@ export class HetznerClient implements InfraProvider {
     const series = parseHetznerMetrics(data);
     const durationMs = Math.round(performance.now() - t0);
     const totalPoints = series.reduce((sum, s) => sum + s.dataPoints.length, 0);
-    log.info({ method: "GET", endpoint: `/servers/${id}/metrics`, durationMs, status: 200 }, "Fetched server metrics");
-    log.debug({ serverId: id, seriesCount: series.length, metricCount: totalPoints }, "Metrics response summary");
+    log.info(
+      {
+        method: "GET",
+        endpoint: `/servers/${id}/metrics`,
+        durationMs,
+        status: 200,
+      },
+      "Fetched server metrics"
+    );
+    log.debug(
+      { serverId: id, seriesCount: series.length, metricCount: totalPoints },
+      "Metrics response summary"
+    );
     return series;
   }
 
@@ -216,7 +267,10 @@ export class HetznerClient implements InfraProvider {
     );
 
     const durationMs = Math.round(performance.now() - t0);
-    log.info({ method: "GET", endpoint: "/volumes", durationMs, status: 200 }, "Fetched volumes");
+    log.info(
+      { method: "GET", endpoint: "/volumes", durationMs, status: 200 },
+      "Fetched volumes"
+    );
     log.debug({ volumeCount: data.volumes.length }, "Volumes response summary");
     return data.volumes.map((v) => ({
       id: String(v.id),
@@ -229,15 +283,24 @@ export class HetznerClient implements InfraProvider {
 
   async getFloatingIps(): Promise<FloatingIpSummary[]> {
     const t0 = performance.now();
-    log.info({ method: "GET", endpoint: "/floating_ips" }, "Fetching floating IPs");
-
-    const data = await this.fetchWithRateLimit<{ floating_ips: HetznerFloatingIp[] }>(
-      "/floating_ips"
+    log.info(
+      { method: "GET", endpoint: "/floating_ips" },
+      "Fetching floating IPs"
     );
 
+    const data = await this.fetchWithRateLimit<{
+      floating_ips: HetznerFloatingIp[];
+    }>("/floating_ips");
+
     const durationMs = Math.round(performance.now() - t0);
-    log.info({ method: "GET", endpoint: "/floating_ips", durationMs, status: 200 }, "Fetched floating IPs");
-    log.debug({ floatingIpCount: data.floating_ips.length }, "Floating IPs response summary");
+    log.info(
+      { method: "GET", endpoint: "/floating_ips", durationMs, status: 200 },
+      "Fetched floating IPs"
+    );
+    log.debug(
+      { floatingIpCount: data.floating_ips.length },
+      "Floating IPs response summary"
+    );
     return data.floating_ips.map((ip) => ({
       id: String(ip.id),
       ip: ip.ip,
@@ -249,15 +312,24 @@ export class HetznerClient implements InfraProvider {
 
   async getLoadBalancers(): Promise<LoadBalancerSummary[]> {
     const t0 = performance.now();
-    log.info({ method: "GET", endpoint: "/load_balancers" }, "Fetching load balancers");
-
-    const data = await this.fetchWithRateLimit<{ load_balancers: HetznerLoadBalancer[] }>(
-      "/load_balancers"
+    log.info(
+      { method: "GET", endpoint: "/load_balancers" },
+      "Fetching load balancers"
     );
 
+    const data = await this.fetchWithRateLimit<{
+      load_balancers: HetznerLoadBalancer[];
+    }>("/load_balancers");
+
     const durationMs = Math.round(performance.now() - t0);
-    log.info({ method: "GET", endpoint: "/load_balancers", durationMs, status: 200 }, "Fetched load balancers");
-    log.debug({ loadBalancerCount: data.load_balancers.length }, "Load balancers response summary");
+    log.info(
+      { method: "GET", endpoint: "/load_balancers", durationMs, status: 200 },
+      "Fetched load balancers"
+    );
+    log.debug(
+      { loadBalancerCount: data.load_balancers.length },
+      "Load balancers response summary"
+    );
     return data.load_balancers.map((lb) => ({
       id: String(lb.id),
       name: lb.name,
@@ -271,19 +343,27 @@ export class HetznerClient implements InfraProvider {
     const t0 = performance.now();
     log.info({ method: "GET", endpoint: "/pricing" }, "Fetching pricing");
 
-    const data = await this.fetchWithRateLimit<HetznerPricingResponse>(
-      "/pricing"
-    );
+    const data =
+      await this.fetchWithRateLimit<HetznerPricingResponse>("/pricing");
 
     const durationMs = Math.round(performance.now() - t0);
-    log.info({ method: "GET", endpoint: "/pricing", durationMs, status: 200 }, "Fetched pricing");
-    log.debug({ serverTypeCount: data.pricing.server_types.length, currency: data.pricing.currency }, "Pricing response summary");
+    log.info(
+      { method: "GET", endpoint: "/pricing", durationMs, status: 200 },
+      "Fetched pricing"
+    );
+    log.debug(
+      {
+        serverTypeCount: data.pricing.server_types.length,
+        currency: data.pricing.currency,
+      },
+      "Pricing response summary"
+    );
 
     return {
       serverTypes: data.pricing.server_types.map((st) => {
         const price = st.prices[0];
         return {
-          name: st.server_type.name,
+          name: st.name,
           priceHourly: parseFloat(price?.price_hourly?.gross ?? "0"),
           priceMonthly: parseFloat(price?.price_monthly?.gross ?? "0"),
           currency: data.pricing.currency,
