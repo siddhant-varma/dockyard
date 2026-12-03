@@ -26,6 +26,7 @@ Newest first. Add one line per change that matters to the next agent.
 - 2026-10-16: Phase CI part 1: images built in GitHub Actions and pushed to GHCR. The healthcheck is liveness only. Kuma provisioning supports TOTP.
 
 ## Work done
+- 2026-12-03 fix(billing): D55 traffic price fallback + typed period lookup (9d64b00, 1fa8091); security audit items confirmed already on main
 - 2026-12-03 Added the AGENTS.md living sections (docs/agents-md).
 - 2026-12-02 fix(hetzner): read server type name from pricing API shape
 - 2026-12-02 fix(deps): clear npm audit high and critical advisories
@@ -35,10 +36,9 @@ Newest first. Add one line per change that matters to the next agent.
 - 2026-10-22 ci: deploy from CI after publish, rollback workflow (CI-013, CI-015) (#34)
 - 2026-10-22 ci: production pulls the GHCR image instead of building on the host (CI-009) (#33)
 - 2026-10-22 fix(deploy): schema push works in the image; schema.ts matches production (BUG-024) (#32)
-- 2026-10-20 Merge pull request #31 from siddhant-varma/chore/docs-pointer
 
 ## Next planned
-None recorded.
+- Confirm 2026-12-03 18:04Z billing-calculator run succeeds (Loki, container dockyard-app).
 
 ## Blockers / owner decisions
-None recorded.
+- GitHub discovery module gets 401 every 5 min: token likely expired; owner rotates in Bitwarden.
