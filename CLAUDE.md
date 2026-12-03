@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # CLAUDE.md — Project Memory
 
 > **DockYard** — Open-source, modular, self-hosted operations platform organized around two services: **DockYard** (project discovery, tracking, config management) and **Watchtower** (health monitoring, alerting, incidents). Supports dual operating modes: local development (filesystem-based project discovery) and VPS/deployed (Dokploy + GitHub integration).
