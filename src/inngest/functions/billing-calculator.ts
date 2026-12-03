@@ -5,7 +5,7 @@
  * for the current billing period and stores the result.
  */
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gte, lte } from "drizzle-orm";
 import { inngest } from "../client";
 import { HetznerClient } from "@/lib/hetzner/client";
 import { calculateBilling } from "@/lib/hetzner/billing";
@@ -38,7 +38,10 @@ export const billingCalculator = inngest.createFunction(
 
         // Find existing estimate for current month
         const existing = await db.query.billingEstimates.findFirst({
-          where: sql`${billingEstimates.periodStart} >= ${estimate.periodStart} AND ${billingEstimates.periodEnd} <= ${estimate.periodEnd}`,
+          where: and(
+            gte(billingEstimates.periodStart, estimate.periodStart),
+            lte(billingEstimates.periodEnd, estimate.periodEnd)
+          ),
         });
 
         if (existing) {
