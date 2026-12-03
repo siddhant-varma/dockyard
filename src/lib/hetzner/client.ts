@@ -88,9 +88,11 @@ interface HetznerPricingResponse {
         location: string;
         price_hourly: { gross: string };
         price_monthly: { gross: string };
+        price_per_tb_traffic?: { gross: string };
       }>;
     }>;
-    traffic: {
+    // Legacy shape; Hetzner now prices traffic per server type/location.
+    traffic?: {
       price_per_tb: { gross: string };
     };
     currency: string;
@@ -369,7 +371,12 @@ export class HetznerClient implements InfraProvider {
           currency: data.pricing.currency,
         };
       }),
-      trafficPerTb: parseFloat(data.pricing.traffic.price_per_tb.gross ?? "0"),
+      trafficPerTb: parseFloat(
+        data.pricing.traffic?.price_per_tb?.gross ??
+          data.pricing.server_types[0]?.prices[0]?.price_per_tb_traffic
+            ?.gross ??
+          "0"
+      ),
       currency: data.pricing.currency,
     };
   }

@@ -191,6 +191,33 @@ describe("HetznerClient", () => {
       expect(pricing.serverTypes[0].priceMonthly).toBe(3.85);
       expect(pricing.trafficPerTb).toBe(1.19);
     });
+
+    it("reads traffic price from server type prices (current API shape)", async () => {
+      mockFetch.mockResolvedValueOnce(
+        mockResponse({
+          pricing: {
+            server_types: [
+              {
+                name: "cpx11",
+                prices: [
+                  {
+                    location: "fsn1",
+                    price_hourly: { gross: "0.0096" },
+                    price_monthly: { gross: "5.99" },
+                    price_per_tb_traffic: { gross: "1.2" },
+                  },
+                ],
+              },
+            ],
+            currency: "EUR",
+          },
+        })
+      );
+
+      const pricing = await client.getPricing();
+
+      expect(pricing.trafficPerTb).toBe(1.2);
+    });
   });
 
   describe("getFloatingIps", () => {
